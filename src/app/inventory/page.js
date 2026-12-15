@@ -13,7 +13,9 @@ import {
 import { products as initialProducts } from "../../data/Dummydata";
 import InventoryTable from "../components/InventoryTable";
 import AddProductForm from "../components/AddProductForm";
-
+import StockMovementForm from "../components/StockMovementForm";
+import StockHistoryTable from "../components/StockHistoryTable";
+import { ArrowDownUp } from "lucide-react";
 export default function InventoryPage() {
   const [products, setProducts] = useState(initialProducts);
   const [search, setSearch] = useState("");
@@ -24,6 +26,8 @@ const [selectedProduct, setSelectedProduct] = useState(null);
 const [sortBy, setSortBy] = useState("name");
 const [sortOrder, setSortOrder] = useState("asc");
 const [currentPage, setCurrentPage] = useState(1);
+const [showStockForm, setShowStockForm] = useState(false);
+const [transactions, setTransactions] = useState([]);
 const [pageSize, setPageSize] = useState(5);
  function handleSaveProduct(productData) {
   if (selectedProduct) {
@@ -67,6 +71,56 @@ const [pageSize, setPageSize] = useState(5);
 function handleEditProduct(product) {
   setSelectedProduct(product);
   setShowForm(true);
+}
+function handleStockMovement(movement) {
+  const product = products.find(
+    (p) => p.id === movement.productId
+  );
+
+  if (!product) return;
+
+  const previousStock = product.stock;
+
+  const newStock =
+    movement.type === "IN"
+      ? previousStock + movement.quantity
+      : previousStock - movement.quantity;
+
+  // Extra safety check
+  if (newStock < 0) return;
+
+  // Update product stock
+  setProducts((prevProducts) =>
+    prevProducts.map((p) =>
+      p.id === movement.productId
+        ? {
+            ...p,
+            stock: newStock,
+            status: getStockStatus(newStock),
+          }
+        : p
+    )
+  );
+
+  // Record transaction
+  const newTransaction = {
+    id: Date.now(),
+    productId: movement.productId,
+    productName: movement.productName,
+    type: movement.type,
+    quantity: movement.quantity,
+    previousStock,
+    newStock,
+    note: movement.note,
+    createdAt: new Date().toISOString(),
+  };
+
+  setTransactions((prev) => [
+    newTransaction,
+    ...prev,
+  ]);
+
+  setShowStockForm(false);
 }
 function getStockStatus(stock) {
   if (stock === 0) return "Out of Stock";
@@ -124,6 +178,13 @@ return (
           <Plus size={18} />
           Add Product
         </button>
+        <button
+  onClick={() => setShowStockForm(true)}
+  className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-white hover:bg-indigo-700"
+>
+  <ArrowDownUp size={18} />
+  Stock Movement
+</button>
       </div>
 
       {/* Summary Cards */}
@@ -236,7 +297,17 @@ return (
           onDelete={handleDeleteProduct}
         />
       </div>
+{showStockForm && (
+  <StockMovementForm
+    products={products}
+    onSubmit={handleStockMovement}
+    onClose={() => setShowStockForm(false)}
+  />
+)}
 
+<div className="mt-8">
+  <StockHistoryTable transactions={transactions} />
+</div>
       {/* Add/Edit Modal */}
       {showForm && (
         <AddProductForm
