@@ -21,7 +21,10 @@ export default function InventoryPage() {
   const [status, setStatus] = useState("All");
   const [showForm, setShowForm] = useState(false);
 const [selectedProduct, setSelectedProduct] = useState(null);
-
+const [sortBy, setSortBy] = useState("name");
+const [sortOrder, setSortOrder] = useState("asc");
+const [currentPage, setCurrentPage] = useState(1);
+const [pageSize, setPageSize] = useState(5);
  function handleSaveProduct(productData) {
   if (selectedProduct) {
     // Update existing product
@@ -65,7 +68,11 @@ function handleEditProduct(product) {
   setSelectedProduct(product);
   setShowForm(true);
 }
-
+function getStockStatus(stock) {
+  if (stock === 0) return "Out of Stock";
+  if (stock <= 10) return "Low Stock";
+  return "In Stock";
+}
 function handleDeleteProduct(id) {
   const confirmed = window.confirm(
     "Are you sure you want to delete this product?"
