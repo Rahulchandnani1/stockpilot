@@ -8,7 +8,6 @@ import {
   BarChart3,
   Settings,
 } from "lucide-react";
-
 const menuItems = [
   { name: "Dashboard", icon: LayoutDashboard, href: "/" },
   { name: "Inventory", icon: Package, href: "/inventory" },
